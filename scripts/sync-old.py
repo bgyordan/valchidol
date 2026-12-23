@@ -40,6 +40,8 @@ def live(path):
         href = H.unescape(m.group(1))
         if 'google.com/url?' in href:
             href = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).get('q', [href])[0]
+        if href.startswith(('/view/', '#')):
+            return '\n' + re.sub(r'<[^>]+>', '', m.group(2)) + '\n'
         return '\n\x01' + href + '\x02' + re.sub(r'<[^>]+>', '', m.group(2)) + '\x03\n'
     s = re.sub(r'(?is)<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', a, s)
     s = re.sub(r'(?i)<br\s*/?>|</(p|div|h\d|li|section)>', '\n', s)
@@ -132,7 +134,7 @@ for d in SPEC.get('docs', []):
     ct = 'category IS NULL' if d.get('category') is None else f"category = {q(d['category'])}"
     pos = f"(SELECT COALESCE(MIN(sort_order), 10) - 10 FROM site_documents WHERE section = {q(d['section'])} AND {yr} AND {ct})"
     if d.get('after'):
-        pos = f"(SELECT COALESCE(MAX(sort_order), 0) + 1 FROM site_documents WHERE section = {q(d['section'])} AND name = {q(d['after'])})"
+        pos = f"(SELECT COALESCE(MAX(sort_order), 0) + 1 FROM site_documents WHERE section = {q(d['section'])} AND instr(name, {q(d["after"])}) = 1)"
     sql.append(f"DELETE FROM site_documents WHERE section = {q(d['section'])} AND name = {q(d['name'])} AND file_url = '';")
     sql.append('INSERT OR IGNORE INTO site_documents (id, name, file_url, academic_year, section, category, sort_order, archived) '
                f"SELECT {q(doc_id(d['section'], d['name'], d['url']))}, {q(d['name'])}, {q(file_for(d['url']))}, {q(d.get('year'))}, {q(d['section'])}, {q(d.get('category'))}, {pos}, 0;")
