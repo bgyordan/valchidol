@@ -82,7 +82,7 @@ for p, (links, lines) in pages.items():
             continue
         seen.add(k)
         h = hashlib.sha1(u.encode()).hexdigest()[:16]
-        if h in dburls or (t and norm(t) in dbnames):
+        if h in dburls:
             continue
         nl.append({'name': t, 'url': u})
     tl = [l for l in lines if l not in common and len(norm(l)) > 3 and norm(l) not in oldlines]
