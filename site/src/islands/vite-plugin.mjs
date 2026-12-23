@@ -28,6 +28,11 @@ export default function islands(root) {
       return 'export const islands = {\n' + files.map((f) => `  ${JSON.stringify(id(f))}: () => import(${JSON.stringify(f)}),`).join('\n') + '\n};';
     },
     transform(code, file, opts) {
+      if (opts?.ssr && file.startsWith(appDir) && /\.tsx?$/.test(file) && /^\s*['"]use server['"]/.test(code)) {
+        const names = [...code.matchAll(/export\s+async\s+function\s+([A-Za-z0-9_]+)/g)].map((m) => m[1]);
+        const fid = relative(appDir, file).replace(/\\/g, '/').replace(/\.tsx?$/, '');
+        return { code: code + `\nimport { registerActions as __reg } from ${JSON.stringify(join(root, 'src/islands/actions.ts'))};\n__reg(${JSON.stringify(fid)}, { ${names.join(', ')} });\n`, map: null };
+      }
       if (!opts?.ssr || !file.startsWith(appDir) || !file.endsWith('.tsx')) return;
       if (!/^\s*['"]use client['"]/.test(code)) return;
       let name;

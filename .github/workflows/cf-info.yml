@@ -17,4 +17,10 @@ jobs:
           echo "== токен"; curl -s -H "$h" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -c '.result.status, .success'
           echo "== зони"; curl -s -H "$h" "https://api.cloudflare.com/client/v4/zones?per_page=50" | jq -c '.success, .errors, [.result[]? | {name, status, plan: .plan.name, ns: .name_servers}]'
           echo "== домейни на Workers"; curl -s -H "$h" "https://api.cloudflare.com/client/v4/accounts/$A/workers/domains" | jq -c '.success, .errors, [.result[]? | {hostname, service}]'
-          echo "== DNS на souvalchidol.com (публично)"; dig +short NS souvalchidol.com; dig +short A souvalchidol.com; dig +short CNAME www.souvalchidol.com; whois souvalchidol.com | grep -iE "registrar:|name server|expir" | head
+          echo "== DNS на souvalchidol.com (публично)"
+          for t in NS A AAAA MX TXT CAA; do echo "-- $t"; dig +short $t souvalchidol.com; done
+          for h in www mail admin; do echo "-- $h"; dig +short $h.souvalchidol.com; done
+          echo "-- _dmarc"; dig +short TXT _dmarc.souvalchidol.com
+          echo "-- кой е 193.107.36.100"; dig +short -x 193.107.36.100
+          echo "== регистратор"; sudo apt-get install -y -qq whois >/dev/null 2>&1; whois souvalchidol.com | grep -iE "registrar|name server|expir|creation" | head -12
+          echo "== сайтът сега"; curl -sI https://souvalchidol.com | head -8; curl -sI https://www.souvalchidol.com | head -5
