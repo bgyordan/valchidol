@@ -92,7 +92,7 @@ def photos():
 
 
 def chat():
-    site = 'https://souvalchidol.souvalchidol.workers.dev'
+    site = 'https://souvalchidol-astro.souvalchidol.workers.dev'
     for q, lang in [('Как се кандидатства в 8. клас?', 'bg'), ('Какъв е телефонът на директора?', 'bg'),
                     ('Кога е основано училището?', 'bg'), ('How can I contact the school?', 'en')]:
         req = urllib.request.Request(site + '/api/chat', data=json.dumps({'q': q, 'lang': lang}).encode(),
@@ -108,7 +108,7 @@ def chat():
 def health():
     """Отваря страниците на живия сайт няколко пъти и показва грешките; после пита Cloudflare кои заявки са прекалили."""
     import time
-    site = 'https://souvalchidol.souvalchidol.workers.dev'
+    site = 'https://souvalchidol-astro.souvalchidol.workers.dev'
     paths = ['/', '/novini', '/za-uchilishteto', '/priem', '/kontakti', '/dokumentatsiya', '/galeriya', '/proekti',
              '/materialna-baza', '/en', '/en/contacts', '/signali', '/stipendii', '/admin', '/lichni-danni']
     for rnd in range(3):
@@ -138,7 +138,7 @@ def health():
                   (w.get('event') or {}).get('request', {}).get('url'))
     except urllib.error.HTTPError as e:
         print('observability', e.code, e.read()[:800])
-    gql = '''query($a:String!,$s:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:50,filter:{datetime_geq:$s,scriptName:"souvalchidol"}){sum{requests errors}quantiles{cpuTimeP50 cpuTimeP99}dimensions{status datetimeHour}}}}}'''
+    gql = '''query($a:String!,$s:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:50,filter:{datetime_geq:$s,scriptName:"souvalchidol-astro"}){sum{requests errors}quantiles{cpuTimeP50 cpuTimeP99}dimensions{status datetimeHour}}}}}'''
     import datetime
     s = (datetime.datetime.utcnow() - datetime.timedelta(hours=24)).strftime('%Y-%m-%dT%H:%M:%SZ')
     req = urllib.request.Request('https://api.cloudflare.com/client/v4/graphql', data=json.dumps({'query': gql, 'variables': {'a': acc, 's': s}}).encode(),

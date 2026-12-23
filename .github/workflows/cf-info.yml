@@ -1,9 +1,6 @@
 # Проверка (само четене): зоните (домейните) в Cloudflare акаунта и правата на токена.
 name: Cloudflare info
 on:
-  push:
-    branches: [claude/project-thread-379xbh]
-    paths: ['.github/workflows/cf-info.yml']
   workflow_dispatch:
 jobs:
   info:

@@ -1,0 +1,46 @@
+# Еднократно: маха стария Worker „souvalchidol“ (версията на Next.js), след като провери, че новият сайт работи.
+# Базата D1 (souvalchidol) и файловете в R2 (souvalchidol-files) НЕ се пипат — ползва ги новият сайт.
+# При pull request само проверява; трие след сливане в main.
+name: Retire Next.js
+on:
+  pull_request:
+    paths: ['.github/workflows/retire-next.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-next.yml']
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    env:
+      T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NEW: https://souvalchidol-astro.souvalchidol.workers.dev
+      API: https://api.cloudflare.com/client/v4
+    steps:
+      - name: Новият сайт работи ли
+        run: |
+          # както отваря браузърът страница в нов раздел (Sec-Fetch-Mode: navigate)
+          check() {
+            r=$(curl -s -o /tmp/b -w '%{http_code} %{content_type}' -H 'Sec-Fetch-Mode: navigate' -H 'Sec-Fetch-Dest: document' -H 'Accept: text/html' "$NEW$1")
+            echo "$1 → $r"
+            case "$r" in "$2"*) ;; *) echo "::error::$1 върна $r, очаквано $2"; exit 1 ;; esac
+          }
+          check / '200 text/html'
+          check /novini '200 text/html'
+          check /dokumentatsiya '200 text/html'
+          pdf=$(grep -o '/files/[^"&]*\.pdf' /tmp/b | head -1)
+          check /files/stari/9fdd789ef2e77917.jpg '200 image/jpeg'
+          check "$pdf" '200 application/pdf'
+          check /admin '200 text/html'
+          grep -q 'name="password"' /tmp/b || { echo '::error::няма форма за вход'; exit 1; }
+      - name: Какво има в акаунта
+        run: |
+          curl -s -H "Authorization: Bearer $T" "$API/accounts/$A/workers/scripts" | jq -r '.result[] | "\(.id) \(.modified_on)"'
+          echo "== кой ползва стария Worker"
+          curl -s -H "Authorization: Bearer $T" "$API/accounts/$A/workers/scripts/souvalchidol/references" | jq -c '.success, .errors, .result'
+      - name: Махане на стария Worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          code=$(curl -s -o /tmp/r -w '%{http_code}' -X DELETE -H "Authorization: Bearer $T" "$API/accounts/$A/workers/scripts/souvalchidol")
+          jq -c '.success, .errors' /tmp/r
+          [ "$code" = 200 ] || [ "$code" = 404 ]
