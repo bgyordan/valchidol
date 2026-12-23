@@ -1,0 +1,54 @@
+# Домейнът souvalchidol.com в Cloudflare.
+#  zone   — добавя домейна в акаунта (безплатен план) със записите за пощата (Google) и показва двата nameserver-а,
+#           които се слагат при регистратора (host.bg). Докато nameserver-ите не са сменени, нищо не се променя.
+#  attach — след като Cloudflare покаже домейна като „Active“: souvalchidol.com и www → новия сайт (Worker souvalchidol-astro).
+#  status — само показва състоянието.
+name: Domain
+on:
+  push:
+    branches: [claude/project-thread-379xbh]
+    paths: ['.github/workflows/domain.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [status, zone, attach]
+        default: status
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    env:
+      T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      D: souvalchidol.com
+      MODE: ${{ inputs.mode || 'zone' }}
+    steps:
+      - run: |
+          api() { curl -s -H "Authorization: Bearer $T" -H 'content-type: application/json' "$@"; }
+          B=https://api.cloudflare.com/client/v4
+          zid=$(api "$B/zones?name=$D" | jq -r '.result[0].id // empty')
+          if [ -z "$zid" ] && [ "$MODE" = "zone" ]; then
+            echo "== добавям $D"
+            r=$(api -X POST "$B/zones" -d "{\"name\":\"$D\",\"account\":{\"id\":\"$A\"},\"type\":\"full\"}")
+            echo "$r" | jq -c '.success, .errors'
+            zid=$(echo "$r" | jq -r '.result.id // empty')
+            if [ -n "$zid" ]; then
+              # пощата (Google Workspace) и проверките на Google — същите като при host.bg
+              api -X POST "$B/zones/$zid/dns_records" -d '{"type":"MX","name":"souvalchidol.com","content":"smtp.google.com","priority":1,"ttl":1}' | jq -c '.success, .errors'
+              for v in 'google-site-verification=tsCLE32CEfBpiXp0HuJB1dl5T3spLz9ikISimvgmPUs' 'v=spf1 include:_spf.google.com ~all' 'google-gws-recovery-domain-verification=63408924'; do
+                api -X POST "$B/zones/$zid/dns_records" -d "$(jq -nc --arg c "$v" '{type:"TXT",name:"souvalchidol.com",content:$c,ttl:1}')" | jq -c '.success, .errors'
+              done
+            fi
+          fi
+          if [ -z "$zid" ]; then echo "Домейнът не е в Cloudflare."; exit 0; fi
+          echo "== зона"; api "$B/zones/$zid" | jq -c '.result | {name, status, plan: .plan.name, name_servers, original_name_servers}'
+          echo "== записи"; api "$B/zones/$zid/dns_records?per_page=100" | jq -r '.result[] | "\(.type) \(.name) \(.content) \(.priority // "")"'
+          if [ "$MODE" = "attach" ]; then
+            st=$(api "$B/zones/$zid" | jq -r '.result.status')
+            if [ "$st" != "active" ]; then echo "::error::Домейнът още не е активен ($st) — nameserver-ите при host.bg не са сменени или не са се разпространили."; exit 1; fi
+            for h in $D www.$D; do
+              echo "== $h → souvalchidol-astro"
+              api -X PUT "$B/accounts/$A/workers/domains" -d "{\"hostname\":\"$h\",\"service\":\"souvalchidol-astro\",\"zone_id\":\"$zid\",\"environment\":\"production\"}" | jq -c '.success, .errors'
+            done
+          fi
+          echo "== домейни на Workers"; api "$B/accounts/$A/workers/domains" | jq -c '[.result[]? | {hostname, service}]'
