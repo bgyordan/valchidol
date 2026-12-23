@@ -1,0 +1,20 @@
+# Проверка (само четене): зоните (домейните) в Cloudflare акаунта и правата на токена.
+name: Cloudflare info
+on:
+  push:
+    branches: [claude/project-thread-379xbh]
+    paths: ['.github/workflows/cf-info.yml']
+  workflow_dispatch:
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    env:
+      T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - run: |
+          h="Authorization: Bearer $T"
+          echo "== токен"; curl -s -H "$h" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -c '.result.status, .success'
+          echo "== зони"; curl -s -H "$h" "https://api.cloudflare.com/client/v4/zones?per_page=50" | jq -c '.success, .errors, [.result[]? | {name, status, plan: .plan.name, ns: .name_servers}]'
+          echo "== домейни на Workers"; curl -s -H "$h" "https://api.cloudflare.com/client/v4/accounts/$A/workers/domains" | jq -c '.success, .errors, [.result[]? | {hostname, service}]'
+          echo "== DNS на souvalchidol.com (публично)"; dig +short NS souvalchidol.com; dig +short A souvalchidol.com; dig +short CNAME www.souvalchidol.com; whois souvalchidol.com | grep -iE "registrar:|name server|expir" | head
