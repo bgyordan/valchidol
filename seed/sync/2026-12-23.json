@@ -1,0 +1,179 @@
+{
+ "show": [],
+ "show_live": [],
+ "replace": [
+  {
+   "section": "sfo",
+   "year": "2026/2027",
+   "page": "за-родители/сфо",
+   "from": "2026/2027 година",
+   "to": "2025/2026 година",
+   "skip": [
+    "Конспекти"
+   ]
+  }
+ ],
+ "docs": [
+  {
+   "section": "dokumentatsiya",
+   "category": "Училищна документация",
+   "year": "2026/2027",
+   "name": "Правила за комуникация с родител",
+   "url": "https://drive.google.com/file/d/1NWI9sHERry-4PRO9PUb7bglwLY4QF-4U/view?usp=sharing",
+   "after": "Правилник за устройството и дейността на СУ \"Васил Левски\""
+  },
+  {
+   "section": "za-roditeli",
+   "category": "Правила за комуникация с родител",
+   "year": null,
+   "name": "Правила за комуникация с родител",
+   "url": "https://drive.google.com/file/d/1NWI9sHERry-4PRO9PUb7bglwLY4QF-4U/view?usp=sharing"
+  },
+  {
+   "section": "za-uchitelya",
+   "category": "Помощни материали и статии",
+   "year": null,
+   "name": "План за превенция и интервенция на училищния тормоз в СУ „Васил Левски“",
+   "url": "https://drive.google.com/file/d/15ibc4HBocX9ydliPovp6xnBYPoOTOmKc/view?usp=drive_link"
+  },
+  {
+   "section": "za-uchitelya",
+   "category": "Помощни материали и статии",
+   "year": null,
+   "name": "Анкетно проучване 2025–2026",
+   "url": "https://drive.google.com/file/d/1WVjLkPYfCn8I1bZC3-SVqarkB1N_27_2/view?usp=drive_link"
+  },
+  {
+   "section": "za-uchitelya",
+   "category": "Помощни материали и статии",
+   "year": null,
+   "name": "listen_bulgarian_web",
+   "url": "https://drive.google.com/file/d/1dzovJR326GmRLhG6zMdj2MMgGemWEfXJ/view?usp=drive_link"
+  },
+  {
+   "section": "za-uchitelya",
+   "category": "Помощни материали и статии",
+   "year": null,
+   "name": "Тетрадка за 1–4 клас – реч на омразата",
+   "url": "https://drive.google.com/file/d/1UawVjhRKxp7TtdCPe8Xxsl_rcYQtQLCU/view?usp=drive_link"
+  },
+  {
+   "section": "za-uchitelya",
+   "category": "Помощни материали и статии",
+   "year": null,
+   "name": "Наръчник (преглед)",
+   "url": "https://drive.google.com/open?id=1u0E3-hTH2yViteN0aOeq3KM_9t-P2_WT"
+  },
+  {
+   "section": "za-uchitelya",
+   "category": "Помощни материали и статии",
+   "year": null,
+   "name": "Практически насоки при инцидент (приложение 3)",
+   "url": "https://drive.google.com/file/d/1SvX7f8wo450M1c9O0RENIdVL1zHJkiGg/view?usp=sharing"
+  },
+  {
+   "section": "za-uchitelya",
+   "category": "Помощни материали и статии",
+   "year": null,
+   "name": "manual-bul-web",
+   "url": "https://drive.google.com/file/d/1X_xz0lKKSGQpHZZgPC4RuIriH-7y_IXX/view?usp=drive_link"
+  },
+  {
+   "section": "za-roditeli",
+   "category": "Правила за безопасна и спокойна училищна среда",
+   "year": null,
+   "name": "Анкета за родители",
+   "url": "https://drive.google.com/file/d/1bjId5fUowRMgw8K7XRReMWWxooxoGNEV/view?usp=drive_link",
+   "after": "ПРОГРАМАЗА ОСЪЩЕСТВЯВАНЕ"
+  },
+  {
+   "section": "za-roditeli",
+   "category": "Правила за безопасна и спокойна училищна среда",
+   "year": null,
+   "name": "Оценка на тормоза в училище – анкета за ученици",
+   "url": "https://drive.google.com/file/d/1MjswSH2qw-cEsiwuDv5by73b5ymkxD_-/view?usp=drive_link",
+   "after": "Анкета за родители"
+  }
+ ],
+ "fill": [
+  {
+   "section": "dokumentatsiya",
+   "page": "за-родители/документация"
+  },
+  {
+   "section": "za-roditeli",
+   "page": "за-родители"
+  },
+  {
+   "section": "za-uchenika",
+   "page": "за-ученика"
+  },
+  {
+   "section": "zayavleniya",
+   "page": "за-ученика/заявления"
+  },
+  {
+   "section": "administrativni-uslugi",
+   "page": "училище/административни-услуги"
+  },
+  {
+   "section": "za-uchitelya",
+   "page": "за-учителя"
+  },
+  {
+   "section": "obshtestven-savet",
+   "page": "училище/обществен-съвет"
+  },
+  {
+   "section": "uchilishtno-nastoyatelstvo",
+   "page": "училище/училищно-настоятелство"
+  }
+ ],
+ "text": [
+  {
+   "slug": "postizheniya",
+   "page": "за-ученика/постижения",
+   "from": "🌊 От Вълчи дол",
+   "to": "🏆 НОВИ ПОВОДИ",
+   "before": "🏆 НОВИ ПОВОДИ",
+   "guard": "Шарки",
+   "headings": [
+    "🌊 От Вълчи дол до международната сцена в Гърция – една идея, която превърна мечтата в успех!",
+    "🥉 Бронзов успех за малките волейболисти от СУ „Васил Левски“ – гр. Вълчи дол!"
+   ]
+  },
+  {
+   "slug": "za-roditeli",
+   "page": "за-родители",
+   "from": "Правила за комуникация с родител",
+   "to": "За повече информация",
+   "before": "### Правила за безопасна и спокойна училищна среда",
+   "guard": "Правила за комуникация с родител",
+   "headings": [
+    "Правила за комуникация с родител"
+   ]
+  }
+ ],
+ "drop_lines": [
+  {
+   "slug": "za-uchitelya",
+   "lines": [
+    "план за превенция и интервенцияе на училищния тормоз СУ Васил Левски.pdf",
+    "АНКЕТНО ПРОУЧВАНЕ 2025- 2026.pdf",
+    "met_nasoku_tormoz.pdf",
+    "listen_bulgarian_web.pdf",
+    "Tetradka_1-4klas_hatespeech.pdf",
+    "Narachnik_Preview.pdf",
+    "pril3-prakticheski-nasoki-incident (1)(1).pdf",
+    "manual-bul-web.pdf"
+   ]
+  },
+  {
+   "slug": "za-roditeli",
+   "lines": [
+    "Анкета родители.pdf",
+    "Оценка на тормоза в училище ученици.pdf"
+   ]
+  }
+ ]
+}

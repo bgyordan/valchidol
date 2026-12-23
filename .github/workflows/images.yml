@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'dry = само проверка, run = сваляне и смяна в базата, logo = логото от стария сайт, photos = размери на избраните снимки, chat = проба на помощника, news-dry / news = новите новини от seed/news, news-text = текстът на новините от стария сайт'
+        description: 'dry = само проверка, run = сваляне и смяна в базата, logo = логото от стария сайт, photos = размери на избраните снимки, chat = проба на помощника, news-dry / news = новите новини от seed/news, news-text = текстът на новините от стария сайт, site-diff = какво има по старите страници, а липсва в новия сайт, sync-dry / sync = допълване от seed/sync'
         type: choice
-        options: [dry, run, logo, photos, chat, health, d1, news-dry, news, news-text]
+        options: [dry, run, logo, photos, chat, health, d1, news-dry, news, news-text, site-diff, sync-dry, sync]
         default: dry
 
 jobs:
@@ -41,10 +41,36 @@ jobs:
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
           wc -l out/images.sql
           npx wrangler d1 execute souvalchidol --remote --file out/images.sql
+      - name: Сравнение на страниците и документите със стария сайт
+        if: inputs.mode == 'site-diff'
+        run: |
+          id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
+          sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
+          mkdir -p out
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT name, file_url, section, category, academic_year, sort_order, archived FROM site_documents" > out/docs.json
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT slug, body FROM site_pages" > out/pages.json
+          python3 -I scripts/site-diff.py out/docs.json out/pages.json
+          python3 -I scripts/site-show.py out/docs.json out/pages.json за-родители/сфо за-родители/документация за-родители за-учителя училище/поздравителни-адреси училище/административни-услуги за-ученика/постижения проекти
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'site-diff'
+        with:
+          name: site-diff
+          path: out/*.json
+      - name: Допълване от стария сайт (seed/sync)
+        if: inputs.mode == 'sync-dry' || inputs.mode == 'sync'
+        run: |
+          id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
+          sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
+          mkdir -p out
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT name, file_url, section, category, academic_year, sort_order FROM site_documents" > out/docs.json
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT slug, body FROM site_pages" > out/pages.json
+          f=$(ls seed/sync/*.json | tail -1)
+          python3 -I scripts/sync-old.py "$f" out/docs.json out/pages.json ${{ inputs.mode == 'sync' && 'run' || 'dry' }}
+          if [ "${{ inputs.mode }}" = "sync" ]; then wc -l out/sync.sql; npx wrangler d1 execute souvalchidol --remote --file out/sync.sql; fi
       - name: Текст на новините от стария сайт
         if: inputs.mode == 'news-text'
         run: |
-          python3 -I scripts/news-text.py 'СВЕТЪТ НА АНИМАЦИЯТА'
+          python3 -I scripts/news-text.py 'БУДИТЕЛИТЕ СА ЖИВИ'
           id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
           npx wrangler d1 execute souvalchidol --remote --json --command "SELECT id, published_at, title FROM site_news ORDER BY published_at DESC LIMIT 12" | jq -r '.[0].results[] | "в базата: \(.published_at) \(.title)"'
@@ -58,5 +84,5 @@ jobs:
             if [ "${{ inputs.mode }}" = "news" ]; then npx wrangler d1 execute souvalchidol --remote --file out/news.sql; fi
           done
           if [ "${{ inputs.mode }}" = "news" ]; then
-            npx wrangler d1 execute souvalchidol --remote --json --command "SELECT id, cover_url, json_array_length(gallery_images) AS n FROM site_news WHERE published_at >= '2026-10-29'" | jq -r '.[0].results[] | "::notice::в базата: \(.id) — корица \(.cover_url), още \(.n) снимки"'
+            npx wrangler d1 execute souvalchidol --remote --json --command "SELECT id, cover_url, json_array_length(gallery_images) AS n FROM site_news WHERE published_at >= '2026-10-30T13:00'" | jq -r '.[0].results[] | "::notice::в базата: \(.id) — корица \(.cover_url), още \(.n) снимки"'
           fi
