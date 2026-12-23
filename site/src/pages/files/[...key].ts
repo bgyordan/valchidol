@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { useEnv } from '../../lib/runtime';
+import { cfEnv } from '../../lib/runtime';
 
 // /files/... — снимките и документите от R2 (връзката FILES), направо и с кеш в браузъра за 1 ден.
 export const prerender = false;
@@ -13,7 +13,7 @@ const TYPES: Record<string, string> = {
 };
 
 export const GET: APIRoute = async ({ request }) => {
-  const bucket = useEnv().FILES as R2Bucket | undefined;
+  const bucket = cfEnv().FILES as R2Bucket | undefined;
   if (!bucket) return new Response('Няма хранилище', { status: 503 });
   const url = new URL(request.url);
   let k: string;

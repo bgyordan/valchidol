@@ -12,7 +12,7 @@ export default defineConfig({
   session: false, // без KV за сесии — не трябват
   trailingSlash: 'never',
   build: { format: 'file', inlineStylesheets: 'never' },
-  adapter: cloudflare({ prerenderEnvironment: 'node', imageService: 'passthrough' }),
+  adapter: cloudflare({ prerenderEnvironment: 'node', imageService: 'passthrough', remoteBindings: false }),
   vite: {
     plugins: [islands(r('.'))],
     resolve: {

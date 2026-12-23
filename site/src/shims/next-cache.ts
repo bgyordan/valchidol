@@ -1,3 +1,4 @@
-// Next.js кеширане — в статичния сайт няма нужда.
+// Next.js кеширане — в Astro версията няма нужда (новото сглобяване се пуска от lib/publish.ts).
 export const unstable_noStore = () => {};
-export const revalidatePath = () => {};
+export const revalidatePath = (_p?: string, _t?: string) => {};
+export const revalidateTag = (_t?: string) => {};

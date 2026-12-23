@@ -37,7 +37,7 @@ export default async function EditNews({ params }: { params: Promise<{ id: strin
           <small>Всеки ред е абзац. „## “ в началото на ред = подзаглавие, „- “ = точка от списък, **удебелен**, [текст](https://адрес).</small>
         </label>
         <div className="adm-row">
-          <label>Автор<input name="author_name" defaultValue={n?.author_name ?? ''} placeholder="по подразбиране: вашият имейл" /></label>
+          <label>Автор<input name="author_name" defaultValue={n?.author_name ?? ''} placeholder="по подразбиране: вашето име (имейлът не се показва)" /></label>
         </div>
         <fieldset className="adm-cats">
           <legend>Рубрика <small>(на сайта новините се филтрират по нея)</small></legend>

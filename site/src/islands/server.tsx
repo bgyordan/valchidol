@@ -1,4 +1,4 @@
-import { createContext, createElement, isValidElement, useContext, type ComponentType, type ReactNode } from 'react';
+import { Fragment, createContext, createElement, isValidElement, useContext, type ComponentType, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 // „Острови“: интерактивните части (менюто, чатботът, галерията…) се сглобяват в HTML като всичко друго,
@@ -9,6 +9,8 @@ const Inside = createContext(false);
 const SLOT = { display: 'contents' } as const;
 
 function slots(v: unknown, html: boolean): unknown {
+  // списък с елементи (напр. children с няколко полета) → едно общо парче HTML
+  if (Array.isArray(v) && v.some((x) => isValidElement(x))) v = createElement(Fragment, null, ...(v as ReactNode[]));
   if (isValidElement(v)) {
     const el = createElement(Inside.Provider, { value: false }, v as ReactNode);
     return html ? { __slot: renderToStaticMarkup(el) } : createElement('astro-slot', { style: SLOT }, el);
@@ -17,7 +19,8 @@ function slots(v: unknown, html: boolean): unknown {
   if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, slots(x, html)]));
   }
-  return typeof v === 'function' ? undefined : v;
+  if (typeof v === 'function') return html ? ((v as any).$$id ? { __action: (v as any).$$id } : undefined) : v;
+  return v;
 }
 
 export function island<P extends object>(id: string, C: ComponentType<P>): ComponentType<P> {

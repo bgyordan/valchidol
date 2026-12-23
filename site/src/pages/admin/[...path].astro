@@ -1,0 +1,38 @@
+---
+// Админ панелът: рисува се при всяка заявка (prerender = false), без кеш.
+import '@fontsource-variable/montserrat';
+import '@fontsource-variable/caveat';
+import '../../app/fonts.css';
+import '../../app/globals.css';
+import '../../app/admin/admin.css';
+import { withEnv } from '../../lib/runtime';
+import { renderAdmin } from '../../admin-render';
+export const prerender = false;
+
+let r: Awaited<ReturnType<typeof renderAdmin>> | null = null;
+let to: string | null = null;
+try {
+  r = await withEnv({ cookies: Astro.cookies, url: Astro.url }, () => renderAdmin(Astro.url));
+} catch (e: any) {
+  if (e?.message === 'REDIRECT' && e.to) to = e.to;
+  else throw e;
+}
+if (to) return Astro.redirect(to, 303);
+Astro.response.status = r!.status;
+Astro.response.headers.set('cache-control', 'no-store');
+Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
+const THEME = `(function(){try{var s=localStorage.getItem('su-theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;var h=document.documentElement;h.setAttribute('data-theme',d?'dark':'light');h.classList.toggle('dark',d);}catch(e){}})();`;
+---
+<!doctype html>
+<html lang="bg" data-caps={r!.caps.top ? '1' : undefined} data-caps-sub={r!.caps.sub ? '1' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <script is:inline set:html={THEME} />
+    <title>Админ — СУ Вълчи дол</title>
+    <link rel="icon" href="/logo.png" />
+  </head>
+  <body set:html={r!.body} />
+  <script>import '../../islands/client';</script>
+</html>

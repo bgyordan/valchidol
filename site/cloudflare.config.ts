@@ -14,6 +14,8 @@ export default defineConfig({
 		},
 		assets: {
 			notFoundHandling: "404-page",
+			// тези адреси минават през кода (иначе документ, отворен в нов раздел, получава страницата „Няма такава страница“)
+			runWorkerFirst: ["/api/*", "/files/*", "/admin", "/admin/*"],
 		},
 		env: {
 			DB: bindings.d1({

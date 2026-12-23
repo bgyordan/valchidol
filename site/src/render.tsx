@@ -42,7 +42,7 @@ export async function renderPage(mod: Record<string, any>, opts: { path: string;
   state.path = opts.path;
   state.lang = opts.lang ?? (opts.path === '/en' || opts.path.startsWith('/en/') ? 'en' : 'bg');
   state.env = null;
-  (state as any).buildDb = await buildDb();
+  state.buildDb = await buildDb();
   const props = { params: Promise.resolve(opts.params ?? {}), searchParams: Promise.resolve({}) };
   let meta: Record<string, any> = mod.metadata ?? {};
   let node: ReactNode;
