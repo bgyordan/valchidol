@@ -18,7 +18,7 @@ const TABLES = {
 };
 
 function q(sql) {
-  const out = execFileSync('npx', ['wrangler', 'd1', 'execute', DB, '--remote', '--json', '--command', sql], {
+  const out = execFileSync('npx', ['wrangler', 'd1', 'execute', DB, '-c', 'wrangler.data.jsonc', '--remote', '--json', '--command', sql], {
     encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'],
   });
   return JSON.parse(out)[0].results;

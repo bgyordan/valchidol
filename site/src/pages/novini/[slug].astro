@@ -1,0 +1,8 @@
+---
+import Page from '../../layouts/Page.astro';
+import * as M from '../../app/novini/[slug]/page';
+import { newsPaths } from '../../paths';
+export const getStaticPaths = newsPaths;
+const { slug } = Astro.params;
+---
+<Page mod={M} path={'/novini/' + slug} params={{ slug }} />

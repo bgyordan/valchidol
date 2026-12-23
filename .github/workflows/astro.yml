@@ -47,7 +47,7 @@ jobs:
       - name: Връзка към базата
         run: |
           id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
-          sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
+          sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.data.jsonc cloudflare.config.ts
       - name: Данни от D1 (само четене)
         run: node scripts/fetch-data.mjs
       # само при ръчно пускане с „data“: данните като чернова (draft) на издание — вижда се само от собственика
@@ -59,12 +59,17 @@ jobs:
           tar czf /tmp/site-data.tgz data
           gh release delete site-data --yes --cleanup-tag 2>/dev/null || true
           gh release create site-data /tmp/site-data.tgz --draft --title "site-data (временно)" --notes "Данни за проверка на сглобяването; трие се."
+      - name: Без временните данни за проверка
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.data) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete site-data --yes --cleanup-tag 2>/dev/null || true
       - name: Билд
         if: hashFiles('site/astro.config.mjs') != ''
         run: npx astro build
       - name: Пускане
         if: hashFiles('site/astro.config.mjs') != ''
-        run: npx wrangler deploy
+        run: npx cf deploy --prebuilt
       - name: Тайни (поща на формата)
         if: hashFiles('site/astro.config.mjs') != ''
         env:
@@ -75,5 +80,5 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
           jq -n 'env | with_entries(select(.key | IN("GMAIL_CLIENT_ID","GMAIL_CLIENT_SECRET","GMAIL_REFRESH_TOKEN","CONTACT_TO","MAIL_FROM")) | select(.value != ""))' > /tmp/s.json
-          if [ "$(jq length /tmp/s.json)" -gt 0 ]; then npx wrangler secret bulk /tmp/s.json; fi
+          if [ "$(jq length /tmp/s.json)" -gt 0 ]; then npx wrangler secret bulk /tmp/s.json --name souvalchidol-astro; fi
           rm -f /tmp/s.json

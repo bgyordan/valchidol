@@ -3,3 +3,11 @@ dist/
 node_modules/
 .astro/
 .wrangler/
+
+worker-configuration.d.ts
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/

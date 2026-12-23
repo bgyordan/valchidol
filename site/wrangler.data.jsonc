@@ -8,7 +8,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page" },
   "d1_databases": [
-    { "binding": "DB", "database_name": "souvalchidol", "database_id": "PLACEHOLDER-SET-AFTER-d1-create", "migrations_dir": "../migrations" }
+    { "binding": "DB", "database_name": "souvalchidol", "database_id": "PLACEHOLDER-SET-AFTER-d1-create" }
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "souvalchidol-files" }],
   "ai": { "binding": "AI" },

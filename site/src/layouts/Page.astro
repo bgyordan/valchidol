@@ -1,0 +1,41 @@
+---
+// Обща рамка на всяка публична страница: <head> (заглавие, описание, canonical, Open Graph) и тялото от renderPage.
+import '@fontsource-variable/montserrat';
+import '@fontsource-variable/caveat';
+import '../app/fonts.css';
+import '../app/globals.css';
+import { renderPage } from '../render';
+
+interface Props { mod: Record<string, any>; path: string; params?: Record<string, unknown>; status?: number }
+const { mod, path, params } = Astro.props;
+const r = await renderPage(mod, { path, params });
+const h = r.head;
+const THEME = `(function(){try{var s=localStorage.getItem('su-theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;var h=document.documentElement;h.setAttribute('data-theme',d?'dark':'light');h.classList.toggle('dark',d);}catch(e){}try{var a=JSON.parse(localStorage.getItem('su-a11y')||'null');if(a){var F=[1,1.12,1.25,1.4];if(a.font)document.documentElement.style.setProperty('--fs',String(F[a.font]||1));if(a.contrast)document.documentElement.classList.add('a11y-contrast');if(a.links)document.documentElement.classList.add('a11y-links');}}catch(e){}})();`;
+---
+<!doctype html>
+<html lang={r.lang} data-caps={r.caps.top ? '1' : undefined} data-caps-sub={r.caps.sub ? '1' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline set:html={THEME} />
+    <title>{h.title}</title>
+    <meta name="description" content={h.description} />
+    {h.robots && <meta name="robots" content={h.robots} />}
+    {h.canonical && <link rel="canonical" href={h.canonical} />}
+    {h.languages && Object.entries(h.languages).map(([l, u]) => <link rel="alternate" hreflang={l} href={u} />)}
+    <meta property="og:title" content={h.ogTitle} />
+    <meta property="og:description" content={h.ogDescription} />
+    <meta property="og:url" content={h.canonical ?? 'https://souvalchidol.com'} />
+    <meta property="og:site_name" content="СУ „Васил Левски“ – Вълчи дол" />
+    <meta property="og:locale" content={r.lang === 'en' ? 'en_GB' : 'bg_BG'} />
+    <meta property="og:type" content={h.ogType} />
+    {h.ogImage && <meta property="og:image" content={h.ogImage} />}
+    <meta name="twitter:card" content={h.ogImage ? 'summary_large_image' : 'summary'} />
+    <link rel="icon" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E1722" />
+  </head>
+  <body set:html={r.body} />
+  <script>import '../islands/client';</script>
+</html>
