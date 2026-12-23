@@ -45,7 +45,7 @@ export async function saveNews(f: FormData) {
 
   const status = f.get('status') === 'published' ? 'published' : 'draft';
   const publishedAt = sofiaToIso(str(f, 'published_at', 20)) ?? (status === 'published' ? new Date().toISOString() : null);
-  const vals = [title, opt(f, 'excerpt', 600), opt(f, 'content', 50000), cover, JSON.stringify(gallery), str(f, 'category_new', 60) || str(f, 'category', 60) || 'Новини', status, publishedAt, opt(f, 'author_name', 120) ?? me.email];
+  const vals = [title, opt(f, 'excerpt', 600), opt(f, 'content', 50000), cover, JSON.stringify(gallery), str(f, 'category_new', 60) || str(f, 'category', 60) || 'Новини', status, publishedAt, opt(f, 'author_name', 120) ?? me.name ?? null];
 
   if (old) {
     await d.prepare(`UPDATE site_news SET title=?, excerpt=?, content=?, cover_url=?, gallery_images=?, category=?, status=?, published_at=?, author_name=? WHERE id=?`).bind(...vals, id).run();

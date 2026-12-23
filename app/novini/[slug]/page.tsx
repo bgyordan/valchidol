@@ -42,7 +42,7 @@ export default async function ArticlePage({ params }: Props) {
           <p className="article-meta">
             <span className="tag">{post.category}</span>
             <time>{fmtDate(post.published_at)}</time>
-            {post.author_name && <span>{post.author_name}</span>}
+            {post.author_name && !post.author_name.includes('@') && <span>{post.author_name}</span>}
           </p>
         </div>
       </header>
