@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'dry = само проверка, run = сваляне и смяна в базата, logo = логото от стария сайт, photos = размери на избраните снимки, chat = проба на помощника, news-dry / news = новите новини от seed/news, news-text = текстът на новините от стария сайт, site-diff = какво има по старите страници, а липсва в новия сайт'
+        description: 'dry = само проверка, run = сваляне и смяна в базата, logo = логото от стария сайт, photos = размери на избраните снимки, chat = проба на помощника, news-dry / news = новите новини от seed/news, news-text = текстът на новините от стария сайт, site-diff = какво има по старите страници, а липсва в новия сайт, sync-dry / sync = допълване от seed/sync'
         type: choice
-        options: [dry, run, logo, photos, chat, health, d1, news-dry, news, news-text, site-diff]
+        options: [dry, run, logo, photos, chat, health, d1, news-dry, news, news-text, site-diff, sync-dry, sync]
         default: dry
 
 jobs:
@@ -56,6 +56,17 @@ jobs:
         with:
           name: site-diff
           path: out/*.json
+      - name: Допълване от стария сайт (seed/sync)
+        if: inputs.mode == 'sync-dry' || inputs.mode == 'sync'
+        run: |
+          id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
+          sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
+          mkdir -p out
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT name, file_url, section, category, academic_year, sort_order FROM site_documents" > out/docs.json
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT slug, body FROM site_pages" > out/pages.json
+          f=$(ls seed/sync/*.json | tail -1)
+          python3 -I scripts/sync-old.py "$f" out/docs.json out/pages.json ${{ inputs.mode == 'sync' && 'run' || 'dry' }}
+          if [ "${{ inputs.mode }}" = "sync" ]; then wc -l out/sync.sql; npx wrangler d1 execute souvalchidol --remote --file out/sync.sql; fi
       - name: Текст на новините от стария сайт
         if: inputs.mode == 'news-text'
         run: |
