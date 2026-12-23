@@ -44,7 +44,7 @@ jobs:
       - name: Текст на новините от стария сайт
         if: inputs.mode == 'news-text'
         run: |
-          python3 -I scripts/news-text.py 'СВЕТЪТ НА АНИМАЦИЯТА'
+          python3 -I scripts/news-text.py 'БУДИТЕЛИТЕ СА ЖИВИ'
           id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
           npx wrangler d1 execute souvalchidol --remote --json --command "SELECT id, published_at, title FROM site_news ORDER BY published_at DESC LIMIT 12" | jq -r '.[0].results[] | "в базата: \(.published_at) \(.title)"'
