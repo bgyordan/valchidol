@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath } from '../../../lib/publish';
 import { requireAdmin } from '../../../lib/auth';
 import { db } from '../../../lib/db';
 import { NAV } from '../../components/nav';

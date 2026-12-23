@@ -16,8 +16,10 @@ on:
         default: false
   repository_dispatch:
     types: [rebuild]
+  # на 5 минути: сглобява само ако в админа има промяна (site_settings._changed_at > _built_at);
+  # веднъж на час — винаги (насрочени новини, изтекли обяви, „предстоящи“ събития)
   schedule:
-    - cron: '7 * * * *'
+    - cron: '*/5 * * * *'
 
 concurrency:
   group: astro
@@ -48,11 +50,24 @@ jobs:
         run: |
           id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.data.jsonc cloudflare.config.ts
+      - name: Има ли промяна
+        id: chk
+        run: |
+          r=$(npx wrangler d1 execute souvalchidol -c wrangler.data.jsonc --remote --json --command "SELECT (SELECT value FROM site_settings WHERE key='_changed_at') AS c, (SELECT value FROM site_settings WHERE key='_built_at') AS b")
+          c=$(echo "$r" | jq -r '.[0].results[0].c // ""'); b=$(echo "$r" | jq -r '.[0].results[0].b // ""')
+          echo "changed=$c built=$b"
+          echo "mark=$c" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$c" = "$b" ] && [ "$(date -u +%M)" -ge 5 ]; then
+            echo "go=no" >> "$GITHUB_OUTPUT"; echo "Няма промени — пропускам."
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
       - name: Данни от D1 (само четене)
+        if: steps.chk.outputs.go == 'yes'
         run: node scripts/fetch-data.mjs
       # само при ръчно пускане с „data“: данните като чернова (draft) на издание — вижда се само от собственика
       - name: Данните за проверка
-        if: github.event_name == 'workflow_dispatch' && inputs.data
+        if: steps.chk.outputs.go == 'yes' && github.event_name == 'workflow_dispatch' && inputs.data
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -60,18 +75,18 @@ jobs:
           gh release delete site-data --yes --cleanup-tag 2>/dev/null || true
           gh release create site-data /tmp/site-data.tgz --draft --title "site-data (временно)" --notes "Данни за проверка на сглобяването; трие се."
       - name: Без временните данни за проверка
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.data) }}
+        if: steps.chk.outputs.go == 'yes' && !(github.event_name == 'workflow_dispatch' && inputs.data)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete site-data --yes --cleanup-tag 2>/dev/null || true
       - name: Билд
-        if: hashFiles('site/astro.config.mjs') != ''
+        if: steps.chk.outputs.go == 'yes' && hashFiles('site/astro.config.mjs') != ''
         run: npx astro build
       - name: Пускане
-        if: hashFiles('site/astro.config.mjs') != ''
+        if: steps.chk.outputs.go == 'yes' && hashFiles('site/astro.config.mjs') != ''
         run: npx cf deploy --prebuilt
       - name: Тайни (поща на формата)
-        if: hashFiles('site/astro.config.mjs') != ''
+        if: steps.chk.outputs.go == 'yes' && hashFiles('site/astro.config.mjs') != ''
         env:
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
@@ -82,3 +97,7 @@ jobs:
           jq -n 'env | with_entries(select(.key | IN("GMAIL_CLIENT_ID","GMAIL_CLIENT_SECRET","GMAIL_REFRESH_TOKEN","CONTACT_TO","MAIL_FROM")) | select(.value != ""))' > /tmp/s.json
           if [ "$(jq length /tmp/s.json)" -gt 0 ]; then npx wrangler secret bulk /tmp/s.json --name souvalchidol-astro; fi
           rm -f /tmp/s.json
+      - name: Отбелязване на сглобеното
+        if: steps.chk.outputs.go == 'yes' && steps.chk.outputs.mark != ''
+        run: |
+          npx wrangler d1 execute souvalchidol -c wrangler.data.jsonc --remote --command "INSERT INTO site_settings (key, value) VALUES ('_built_at', '${{ steps.chk.outputs.mark }}') ON CONFLICT(key) DO UPDATE SET value = excluded.value"
