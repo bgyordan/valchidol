@@ -9,6 +9,11 @@ on:
     branches: [main, claude/project-thread-379xbh]
     paths: ['site/**', 'migrations/**', '.github/workflows/astro.yml']
   workflow_dispatch:
+    inputs:
+      data:
+        description: 'Качи свалените данни като чернова на издание (за проверка)'
+        type: boolean
+        default: false
   repository_dispatch:
     types: [rebuild]
   schedule:
@@ -17,6 +22,9 @@ on:
 concurrency:
   group: astro
   cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -42,12 +50,15 @@ jobs:
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
       - name: Данни от D1 (само четене)
         run: node scripts/fetch-data.mjs
-      - name: Данните за проверка (1 ден)
-        uses: actions/upload-artifact@v4
-        with:
-          name: site-data
-          path: site/data
-          retention-days: 1
+      # само при ръчно пускане с „data“: данните като чернова (draft) на издание — вижда се само от собственика
+      - name: Данните за проверка
+        if: github.event_name == 'workflow_dispatch' && inputs.data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf /tmp/site-data.tgz data
+          gh release delete site-data --yes --cleanup-tag 2>/dev/null || true
+          gh release create site-data /tmp/site-data.tgz --draft --title "site-data (временно)" --notes "Данни за проверка на сглобяването; трие се."
       - name: Билд
         if: hashFiles('site/astro.config.mjs') != ''
         run: npx astro build
