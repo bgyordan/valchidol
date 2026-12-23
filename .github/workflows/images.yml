@@ -58,5 +58,5 @@ jobs:
             if [ "${{ inputs.mode }}" = "news" ]; then npx wrangler d1 execute souvalchidol --remote --file out/news.sql; fi
           done
           if [ "${{ inputs.mode }}" = "news" ]; then
-            npx wrangler d1 execute souvalchidol --remote --json --command "SELECT id, cover_url, json_array_length(gallery_images) AS n FROM site_news WHERE published_at >= '2026-10-29'" | jq -r '.[0].results[] | "::notice::в базата: \(.id) — корица \(.cover_url), още \(.n) снимки"'
+            npx wrangler d1 execute souvalchidol --remote --json --command "SELECT id, cover_url, json_array_length(gallery_images) AS n FROM site_news WHERE published_at >= '2026-10-30T13:00'" | jq -r '.[0].results[] | "::notice::в базата: \(.id) — корица \(.cover_url), още \(.n) снимки"'
           fi
