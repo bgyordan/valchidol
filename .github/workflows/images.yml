@@ -54,7 +54,7 @@ jobs:
         if: inputs.mode == 'site-diff'
         with:
           name: site-diff
-          path: out/diff.json
+          path: out/*.json
       - name: Текст на новините от стария сайт
         if: inputs.mode == 'news-text'
         run: |

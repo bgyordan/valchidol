@@ -89,6 +89,7 @@ for p, (links, lines) in pages.items():
     if nl or tl:
         report[p] = {'slug': PAGES[p][0], 'new_links': nl, 'new_text': tl}
 
+json.dump({p: {'links': l, 'lines': t} for p, (l, t) in pages.items()}, open('out/live.json', 'w'), ensure_ascii=False, indent=1)
 json.dump({'new_pages': sorted(newpages), 'pages': report}, open('out/diff.json', 'w'), ensure_ascii=False, indent=1)
 print(f'::notice::нови страници: {sorted(newpages) or "няма"}')
 for p, r in report.items():
