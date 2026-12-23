@@ -1,4 +1,4 @@
-# Новата версия на сайта (Astro, папка site/). Публичните страници се сглобяват тук от базата D1
+# Сайтът (Astro, папка site/). Публичните страници се сглобяват тук от базата D1
 # и се качват като готови файлове → посещенията не харчат процесорно време в Cloudflare (без грешка 1102).
 # Пуска се: при промяна в site/, ръчно (Actions → Astro site → Run workflow), от админа след запис
 # (repository_dispatch „rebuild“) и всеки час (за насрочени новини и изтекли обяви).
@@ -6,7 +6,10 @@ name: Astro site
 
 on:
   push:
-    branches: [main, claude/project-thread-379xbh]
+    branches: [main]
+    paths: ['site/**', 'migrations/**', '.github/workflows/astro.yml']
+  # при pull request: само проба, че сайтът се сглобява (без пускане и без промени в базата)
+  pull_request:
     paths: ['site/**', 'migrations/**', '.github/workflows/astro.yml']
   workflow_dispatch:
     inputs:
@@ -22,8 +25,8 @@ on:
     - cron: '*/5 * * * *'
 
 concurrency:
-  group: astro
-  cancel-in-progress: true
+  group: astro-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -50,14 +53,18 @@ jobs:
         run: |
           id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.data.jsonc cloudflare.config.ts
+      - name: Схема на базата
+        if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+        run: npx wrangler d1 migrations apply souvalchidol -c wrangler.data.jsonc --remote
       - name: Има ли промяна
         id: chk
         run: |
-          r=$(npx wrangler d1 execute souvalchidol -c wrangler.data.jsonc --remote --json --command "SELECT (SELECT value FROM site_settings WHERE key='_changed_at') AS c, (SELECT value FROM site_settings WHERE key='_built_at') AS b")
+          r=$(npx wrangler d1 execute souvalchidol -c wrangler.data.jsonc --remote --json --command "SELECT (SELECT value FROM site_settings WHERE key='_changed_at') AS c, (SELECT value FROM site_settings WHERE key='_built_at') AS b, (SELECT value FROM site_settings WHERE key='_built_sha') AS s")
+          s=$(echo "$r" | jq -r '.[0].results[0].s // ""')
           c=$(echo "$r" | jq -r '.[0].results[0].c // ""'); b=$(echo "$r" | jq -r '.[0].results[0].b // ""')
           echo "changed=$c built=$b"
           echo "mark=$c" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$c" = "$b" ] && [ "$(date -u +%M)" -ge 5 ]; then
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$c" = "$b" ] && [ "$s" = "\"$GITHUB_SHA\"" ] && [ "$(date -u +%M)" -ge 5 ]; then
             echo "go=no" >> "$GITHUB_OUTPUT"; echo "Няма промени — пропускам."
           else
             echo "go=yes" >> "$GITHUB_OUTPUT"
@@ -80,13 +87,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete site-data --yes --cleanup-tag 2>/dev/null || true
       - name: Билд
-        if: steps.chk.outputs.go == 'yes' && hashFiles('site/astro.config.mjs') != ''
+        if: steps.chk.outputs.go == 'yes'
         run: npx astro build
       - name: Пускане
-        if: steps.chk.outputs.go == 'yes' && hashFiles('site/astro.config.mjs') != ''
+        if: steps.chk.outputs.go == 'yes' && github.ref == 'refs/heads/main'
         run: npx cf deploy --prebuilt
       - name: Тайни (поща на формата, админ)
-        if: steps.chk.outputs.go == 'yes' && hashFiles('site/astro.config.mjs') != ''
+        if: steps.chk.outputs.go == 'yes' && github.ref == 'refs/heads/main'
         env:
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
@@ -100,6 +107,10 @@ jobs:
           if [ "$(jq length /tmp/s.json)" -gt 0 ]; then npx wrangler secret bulk /tmp/s.json --name souvalchidol-astro; fi
           rm -f /tmp/s.json
       - name: Отбелязване на сглобеното
-        if: steps.chk.outputs.go == 'yes' && steps.chk.outputs.mark != ''
+        if: steps.chk.outputs.go == 'yes' && github.ref == 'refs/heads/main'
+        env:
+          MARK: ${{ steps.chk.outputs.mark }}
         run: |
-          npx wrangler d1 execute souvalchidol -c wrangler.data.jsonc --remote --command "INSERT INTO site_settings (key, value) VALUES ('_built_at', '${{ steps.chk.outputs.mark }}') ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+          q="INSERT INTO site_settings (key, value) VALUES ('_built_sha', '\"$GITHUB_SHA\"')"
+          if [ -n "$MARK" ]; then q="$q, ('_built_at', '$MARK')"; fi
+          npx wrangler d1 execute souvalchidol -c wrangler.data.jsonc --remote --command "$q ON CONFLICT(key) DO UPDATE SET value = excluded.value"
