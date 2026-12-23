@@ -47,9 +47,10 @@ jobs:
           id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
           mkdir -p out
-          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT name, file_url, section FROM site_documents" > out/docs.json
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT name, file_url, section, category, academic_year, sort_order, archived FROM site_documents" > out/docs.json
           npx wrangler d1 execute souvalchidol --remote --json --command "SELECT slug, body FROM site_pages" > out/pages.json
           python3 -I scripts/site-diff.py out/docs.json out/pages.json
+          python3 -I scripts/site-show.py out/docs.json out/pages.json за-родители/сфо за-родители/документация за-родители за-учителя училище/поздравителни-адреси училище/административни-услуги за-ученика/постижения проекти
       - uses: actions/upload-artifact@v4
         if: inputs.mode == 'site-diff'
         with:
