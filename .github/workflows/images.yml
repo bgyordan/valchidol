@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'dry = само проверка, run = сваляне и смяна в базата, logo = логото от стария сайт, photos = размери на избраните снимки, chat = проба на помощника, news-dry / news = новите новини от seed/news, news-text = текстът на новините от стария сайт'
+        description: 'dry = само проверка, run = сваляне и смяна в базата, logo = логото от стария сайт, photos = размери на избраните снимки, chat = проба на помощника, news-dry / news = новите новини от seed/news, news-text = текстът на новините от стария сайт, site-diff = какво има по старите страници, а липсва в новия сайт'
         type: choice
-        options: [dry, run, logo, photos, chat, health, d1, news-dry, news, news-text]
+        options: [dry, run, logo, photos, chat, health, d1, news-dry, news, news-text, site-diff]
         default: dry
 
 jobs:
@@ -41,6 +41,20 @@ jobs:
           sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
           wc -l out/images.sql
           npx wrangler d1 execute souvalchidol --remote --file out/images.sql
+      - name: Сравнение на страниците и документите със стария сайт
+        if: inputs.mode == 'site-diff'
+        run: |
+          id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
+          sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
+          mkdir -p out
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT name, file_url, section FROM site_documents" > out/docs.json
+          npx wrangler d1 execute souvalchidol --remote --json --command "SELECT slug, body FROM site_pages" > out/pages.json
+          python3 -I scripts/site-diff.py out/docs.json out/pages.json
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode == 'site-diff'
+        with:
+          name: site-diff
+          path: out/diff.json
       - name: Текст на новините от стария сайт
         if: inputs.mode == 'news-text'
         run: |
