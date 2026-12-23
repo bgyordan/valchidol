@@ -1,0 +1,8 @@
+---
+import Page from '../../layouts/Page.astro';
+import * as M from '../../app/en/[...slug]/page';
+import { enPaths } from '../../paths';
+export const getStaticPaths = enPaths;
+const { slug } = Astro.params;
+---
+<Page mod={M} path={'/en/' + slug} params={{ slug: String(slug).split('/') }} />
