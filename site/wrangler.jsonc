@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Новата (Astro) версия на сайта. Публичните страници са готови файлове (без изчисления при посещение);
+  // кодът тук работи само за /api/* и /files/*.
+  "name": "souvalchidol-astro",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "souvalchidol", "database_id": "PLACEHOLDER-SET-AFTER-d1-create", "migrations_dir": "../migrations" }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "souvalchidol-files" }],
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}

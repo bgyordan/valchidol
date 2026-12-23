@@ -1,0 +1,68 @@
+# Новата версия на сайта (Astro, папка site/). Публичните страници се сглобяват тук от базата D1
+# и се качват като готови файлове → посещенията не харчат процесорно време в Cloudflare (без грешка 1102).
+# Пуска се: при промяна в site/, ръчно (Actions → Astro site → Run workflow), от админа след запис
+# (repository_dispatch „rebuild“) и всеки час (за насрочени новини и изтекли обяви).
+name: Astro site
+
+on:
+  push:
+    branches: [main, claude/project-thread-379xbh]
+    paths: ['site/**', 'migrations/**', '.github/workflows/astro.yml']
+  workflow_dispatch:
+  repository_dispatch:
+    types: [rebuild]
+  schedule:
+    - cron: '7 * * * *'
+
+concurrency:
+  group: astro
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - name: Връзка към базата
+        run: |
+          id=$(npx wrangler d1 list --json | jq -r '.[] | select(.name=="souvalchidol") | .uuid')
+          sed -i "s/PLACEHOLDER-SET-AFTER-d1-create/$id/" wrangler.jsonc
+      - name: Данни от D1 (само четене)
+        run: node scripts/fetch-data.mjs
+      - name: Данните за проверка (1 ден)
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-data
+          path: site/data
+          retention-days: 1
+      - name: Билд
+        if: hashFiles('site/astro.config.mjs') != ''
+        run: npx astro build
+      - name: Пускане
+        if: hashFiles('site/astro.config.mjs') != ''
+        run: npx wrangler deploy
+      - name: Тайни (поща на формата)
+        if: hashFiles('site/astro.config.mjs') != ''
+        env:
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          CONTACT_TO: ${{ secrets.CONTACT_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          jq -n 'env | with_entries(select(.key | IN("GMAIL_CLIENT_ID","GMAIL_CLIENT_SECRET","GMAIL_REFRESH_TOKEN","CONTACT_TO","MAIL_FROM")) | select(.value != ""))' > /tmp/s.json
+          if [ "$(jq length /tmp/s.json)" -gt 0 ]; then npx wrangler secret bulk /tmp/s.json; fi
+          rm -f /tmp/s.json
